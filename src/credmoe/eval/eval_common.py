@@ -58,9 +58,16 @@ def load_router_model(
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     tok = ensure_pad_token(AutoTokenizer.from_pretrained(model_name, trust_remote_code=True))
+    # CREDMOE_DTYPE=float32 gives a numerically clean forward pass (needed for the causal-removal
+    # measurement, where a batched bf16 pass is not invariant to the batch composition)
+    import os
+
+    dtype = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}[
+        os.environ.get("CREDMOE_DTYPE", "bfloat16")
+    ]
     model = AutoModelForCausalLM.from_pretrained(
         model_name,
-        torch_dtype=torch.bfloat16,
+        torch_dtype=dtype,
         trust_remote_code=True,
         low_cpu_mem_usage=True,
         device_map="auto",
